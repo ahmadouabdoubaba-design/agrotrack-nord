@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroTrack Nord</title>
+  <style>
+    * { box-sizing: border-box; font-family: sans-serif; }
+    body { margin: 0; background: #f4f7f5; color: #1f2937; padding-bottom: 40px; }
+    header { background: #1b6b3a; color: #fff; padding: 14px; }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    .wrap { padding: 12px; max-width: 600px; margin: auto; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: #fff; padding: 10px 6px; border-radius: 8px; text-align: center; border-top: 3px solid #1b6b3a; }
+    .stat.o { border-top-color: #e67e22; }
+    .stat.b { border-top-color: #1d4ed8; }
+    .stat small { font-size: 0.7rem; color: #6b7280; display: block; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tab { flex: 1; padding: 11px 4px; border: none; border-radius: 8px; font-weight: bold; background: #e5e7eb; }
+    .tab.active { background: #1b6b3a; color: #fff; }
+    .card { background: #fff; padding: 14px; border-radius: 10px; margin-bottom: 12px; }
+    h2 { margin: 0 0 10px 0; font-size: 1rem; color: #124a27; }
+    label { display: block; font-size: 0.82rem; font-weight: bold; margin: 10px 0 4px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; }
+    .btn { width: 100%; margin-top: 14px; padding: 12px; border: none; border-radius: 8px; background: #1b6b3a; color: #fff; font-weight: bold; }
+    .btn.blue { background: #1d4ed8; }
+    .box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px; margin-top: 12px; font-size: 0.85rem; }
+    .row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .net { border-top: 1px dashed #93c5fd; padding-top: 6px; margin-top: 6px; font-weight: bold; color: #124a27; }
+    .item { border-bottom: 1px solid #eee; padding: 10px 0; }
+    .meta { font-size: 0.78rem; color: #6b7280; margin: 3px 0; }
+    .actions { display: flex; gap: 8px; margin-top: 8px; }
+    .sm { padding: 7px 10px; border: none; border-radius: 6px; font-size: 0.78rem; font-weight: bold; color: #fff; }
+    .wa { background: #25D366; }
+    .sms { background: #1d4ed8; }
+    .del { background: #dc2626; }
+    .hide { display: none; }
+  </style>
+</head>
+<body>
+<header><h1>AgroTrack Nord</h1></header>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><small>Producteurs</small><strong id="c-prod">0</strong></div>
+    <div class="stat o"><small>Dettes</small><strong id="c-debt">0 F</strong></div>
+    <div class="stat b"><small>Recolte</small><strong id="c-kg">0 kg</strong></div>
+  </div>
+  <div class="tabs">
+    <button type="button" class="tab active" id="t-list">Producteurs</button>
+    <button type="button" class="tab" id="t-add">+ Intrant</button>
+    <button type="button" class="tab" id="t-pesee">Pesee</button>
+    <button type="button" class="tab" id="t-bilan">Bilan</button>
+  </div>
+  <div id="p-list" class="card">
+    <h2>Registre Cooperative</h2>
+    <input type="text" id="q" placeholder="Rechercher nom ou village..." />
+    <div id="list-box"></div>
+  </div>
+  <div id="p-add" class="card hide">
+    <h2>Nouveau Producteur / Intrant</h2>
+    <label>Nom complet *</label><input type="text" id="in-name" />
+    <label>Village *</label><input type="text" id="in-vil" />
+    <label>Telephone *</label><input type="tel" id="in-tel" />
+    <label>Filiere</label><select id="in-crop"><option>Mais</option><option>Coton</option><option>Oignon</option><option>Arachide</option></select>
+    <label>Intrant recu</label><input type="text" id="in-item" />
+    <label>Montant credit (FCFA) *</label><input type="number" id="in-debt" value="0" />
+    <button type="button" class="btn" id="btn-add">Enregistrer</button>
+  </div>
+  <div id="p-pesee" class="card hide">
+    <h2>Pesee et Deduction Dette</h2>
+    <label>Producteur *</label><select id="sel-prod"></select>
+    <label>Poids (kg) *</label><input type="number" id="in-kg" />
+    <label>Prix / kg (FCFA) *</label><input type="number" id="in-px" value="225" />
+    <div class="box">
+      <div class="row"><span>Brut :</span><strong id="v-brut">0 F</strong></div>
+      <div class="row"><span>Dette :</span><span id="v-det" style="color:#e67e22">0 F</span></div>
+      <div class="row"><span>Deduction :</span><span id="v-ded">- 0 F</span></div>
+      <div class="row net"><span>NET A PAYER :</span><span id="v-net">0 F</span></div>
+    </div>
+    <button type="button" class="btn blue" id="btn-pesee">Valider la pesee</button>
+    <h2 style="margin-top:18px">Historique Pesees</h2>
+    <div id="pesee-box"></div>
+  </div>
+  <div id="p-bilan" class="card hide">
+    <h2>Export Excel & Sauvegarde</h2>
+    <button type="button" class="btn" id="btn-csv1">Exporter Producteurs (Excel)</button>
+    <button type="button" class="btn blue" id="btn-csv2">Exporter Pesees (Excel)</button>
+    <button type="button" class="btn" style="background:#4b5563" id="btn-bak">Sauvegarder (.json)</button>
+  </div>
+      </div>
+      <script>
+  function load(k, def) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  var prods = load('at_prods', [{ id: 1, name: "Amadou Bello", vil: "Pitoa", tel: "699001122", crop: "Mais", item: "2 sacs NPK", debt: 65000 }]);
+  var pesees = load('at_pesees', []);
+
+  function sync() {
+    save('at_prods', prods); save('at_pesees', pesees);
+    document.getElementById('c-prod').innerText = prods.length;
+    var td = 0, tk = 0;
+    for (var i = 0; i < prods.length; i++) td += Number(prods[i].debt || 0);
+    for (var j = 0; j < pesees.length; j++) tk += Number(pesees[j].kg || 0);
+    document.getElementById('c-debt').innerText = td + ' F';
+    document.getElementById('c-kg').innerText = tk + ' kg';
+  }
+
+  function openTab(n) {
+    ['list', 'add', 'pesee', 'bilan'].forEach(function(x) {
+      document.getElementById('p-' + x).classList.add('hide');
+      document.getElementById('t-' + x).classList.remove('active');
+    });
+    document.getElementById('p-' + n).classList.remove('hide');
+    document.getElementById('t-' + n).classList.add('active');
+    if (n === 'pesee') { fillSel(); calc(); drawPesees(); }
+  }
+
+  document.getElementById('t-list').onclick = function() { openTab('list'); drawProds(); };
+  document.getElementById('t-add').onclick = function() { openTab('add'); };
+  document.getElementById('t-pesee').onclick = function() { openTab('pesee'); };
+  document.getElementById('t-bilan').onclick = function() { openTab('bilan'); };
+  document.getElementById('q').oninput = drawProds;
+
+  document.getElementById('btn-add').onclick = function() {
+    var nom = document.getElementById('in-name').value.trim(), vil = document.getElementById('in-vil').value.trim(), tel = document.getElementById('in-tel').value.trim();
+    if (!nom || !vil || !tel) { alert("Remplissez Nom, Village et Telephone"); return; }
+    prods.unshift({ id: Date.now(), name: nom, vil: vil, tel: tel, crop: document.getElementById('in-crop').value, item: document.getElementById('in-item').value.trim() || "Aucun", debt: Number(document.getElementById('in-debt').value) || 0 });
+    sync(); document.getElementById('in-name').value = ''; document.getElementById('in-vil').value = ''; document.getElementById('in-tel').value = ''; document.getElementById('in-item').value = ''; document.getElementById('in-debt').value = '0';
+    drawProds(); openTab('list');
+  };
+
+  function fillSel() {
+    document.getElementById('sel-prod').innerHTML = prods.map(function(p) { return '<option value="' + p.id + '">' + p.name + ' (' + p.debt + ' F)</option>'; }).join('');
+  }
+
+  function calc() {
+    var p = prods.find(function(x) { return x.id === Number(document.getElementById('sel-prod').value); });
+    var brut = (Number(document.getElementById('in-kg').value) || 0) * (Number(document.getElementById('in-px').value) || 0);
+    var det = p ? Number(p.debt) : 0, ded = Math.min(brut, det);
+    document.getElementById('v-brut').innerText = brut + ' F'; document.getElementById('v-det').innerText = det + ' F';
+    document.getElementById('v-ded').innerText = '- ' + ded + ' F'; document.getElementById('v-net').innerText = (brut - ded) + ' F';
+  }
+
+  document.getElementById('sel-prod').onchange = calc; document.getElementById('in-kg').oninput = calc; document.getElementById('in-px').oninput = calc;
+
+  document.getElementById('btn-pesee').onclick = function() {
+    var idx = prods.findIndex(function(x) { return x.id === Number(document.getElementById('sel-prod').value); });
+    var kg = Number(document.getElementById('in-kg').value);
+    if (idx === -1 || !kg || kg <= 0) { alert("Entrez un poids valide"); return; }
+    var p = prods[idx], brut = kg * Number(document.getElementById('in-px').value), ded = Math.min(brut, Number(p.debt)), net = brut - ded;
+    prods[idx].debt = Number(p.debt) - ded;
+    pesees.unshift({ id: Date.now(), name: p.name, tel: p.tel, kg: kg, brut: brut, ded: ded, net: net });
+    sync(); document.getElementById('in-kg').value = ''; fillSel(); calc(); drawPesees(); drawProds();
+  };
+
+  document.getElementById('list-box').onclick = function(e) {
+    var id = Number(e.target.getAttribute('data-id')); if (!id) return;
+    var p = prods.find(function(x) { return x.id === id; });
+    var txt = "RECU INTRANTS: " + p.name + " | " + p.item + " | Dette: " + p.debt + " FCFA";
+    if (e.target.classList.contains('wa')) window.location.href = "https://whatsapp.com" + p.tel.replace(/\s+/g, '') + "&text=" + encodeURIComponent(txt);
+    if (e.target.classList.contains('sms')) window.location.href = "sms:+237" + p.tel.replace(/\s+/g, '') + "?body=" + encodeURIComponent(txt);
+    if (e.target.classList.contains('del')) { prods = prods.filter(function(x) { return x.id !== id; }); sync(); drawProds(); }
+  };
+
+  document.getElementById('pesee-box').onclick = function(e) {
+    var id = Number(e.target.getAttribute('data-id')); if (!id) return;
+    var h = pesees.find(function(x) { return x.id === id; });
+    var txt = "RECU RECOLTE: " + h.name + " | " + h.kg + "kg | Net a verser: " + h.net + " FCFA";
+    if (e.target.classList.contains('wa')) window.location.href = "https://whatsapp.com" + h.tel.replace(/\s+/g, '') + "&text=" + encodeURIComponent(txt);
+    if (e.target.classList.contains('sms')) window.location.href = "sms:+237" + h.tel.replace(/\s+/g, '') + "?body=" + encodeURIComponent(txt);
+  };
+
+  function dl(n, t, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: type })); a.download = n; a.click(); }
+  document.getElementById('btn-csv1').onclick = function() { dl("producteurs.csv", "\uFEFFNom;Village;Tel;Filiere;Intrant;Dette\n" + prods.map(function(p) { return [p.name, p.vil, p.tel, p.crop, p.item, p.debt].join(";"); }).join("\n"), "text/csv"); };
+  document.getElementById('btn-csv2').onclick = function() { dl("pesees.csv", "\uFEFFNom;Tel;Kg;Brut;Deduit;Net\n" + pesees.map(function(h) { return [h.name, h.tel, h.kg, h.brut, h.ded, h.net].join(";"); }).join("\n"), "text/csv"); };
+  document.getElementById('btn-bak').onclick = function() { dl("sauvegarde.json", JSON.stringify({ prods: prods, pesees: pesees }), "application/json"); };
+
+  function drawProds() {
+    var q = document.getElementById('q').value.toLowerCase();
+    document.getElementById('list-box').innerHTML = prods.filter(function(p) { return p.name.toLowerCase().indexOf(q) > -1 || p.vil.toLowerCase().indexOf(q) > -1; }).map(function(p) {
+      return '<div class="item"><strong>' + p.name + '</strong> (' + p.crop + ')<div class="meta">' + p.vil + ' - ' + p.tel + ' | ' + p.item + '</div><div style="color:' + (p.debt > 0 ? '#e67e22' : '#1b6b3a') + ';font-weight:bold">Dette: ' + p.debt + ' F</div><div class="actions"><button type="button" class="sm wa" data-id="' + p.id + '">WhatsApp</button><button type="button" class="sm sms" data-id="' + p.id + '">SMS</button><button type="button" class="sm del" data-id="' + p.id + '">Suppr</button></div></div>';
+    }).join('') || '<p>Aucun producteur.</p>';
+  }
+
+  function drawPesees() {
+    document.getElementById('pesee-box').innerHTML = pesees.map(function(h) {
+      return '<div class="item"><strong>' + h.name + '</strong> (' + h.kg + ' kg)<div class="meta">Brut: ' + h.brut + ' F | Deduit: ' + h.ded + ' F</div><div style="color:#1b6b3a;font-weight:bold">Reste net a verser: ' + h.net + ' FCFA</div><div class="actions"><button type="button" class="sm wa" data-id="' + h.id + '">WhatsApp</button><button type="button" class="sm sms" data-id="' + h.id + '">SMS</button></div></div>';
+    }).join('') || '<p>Aucune pesee.</p>';
+  }
+
+  sync(); drawProds();
+</script>
+</body>
+</html>
